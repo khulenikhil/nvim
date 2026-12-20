@@ -173,46 +173,33 @@ vim.lsp.config("lua_ls", {
     },
 })
 
-vim.lsp.config("ts_ls", {
-    cmd          = { "typescript-language-server", "--stdio" },
-    filetypes    = { "typescript", "typescriptreact", "javascript", "javascriptreact" },
-    root_markers = { "package.json", "tsconfig.json", "jsconfig.json", ".git" },
-    settings     = {
-        typescript = {
-            inlayHints = {
-                includeInlayParameterNameHints = "all",
-                includeInlayParameterNameHintsWhenArgumentMatchesName = false,
-                includeInlayFunctionLikeReturnTypeHints = true,
-                includeInlayEnumMemberValueHints = true,
-            },
-        },
-    },
-})
-
-
 local mason_ok, mason = pcall(require, "mason")
 local registry_ok, registry = pcall(require, "mason-registry")
 if mason_ok and registry_ok then
     mason.setup()
     local prompted = {}
     -- Map lspconfig server names to mason package names.
-    -- Servers not in this map (e.g. tsgo, installed via npm/cargo)
-    -- are skipped for mason auto-install.
+    -- Servers not in this map (e.g. tsc, which uses the project's own
+    -- TypeScript >= 7 binary from node_modules) are skipped for
+    -- mason auto-install.
     local mason_pkg_map = {
         basedpyright     = "basedpyright",
         gopls            = "gopls",
         golangci_lint_ls = "golangci-lint-langserver",
         lua_ls           = "lua-language-server",
-        ts_ls            = "typescript-language-server",
         ["terraform-ls"] = "terraform-ls",
         bashls           = "bash-language-server",
         rust_analyzer    = "rust-analyzer",
         clangd           = "clangd",
     }
     local function servers_for_ft(ft)
+        -- vim.lsp.config cannot be enumerated with pairs() (it only yields
+        -- the internal _configs key), so iterate the known mason servers
+        -- and look each config up by name.
         local servers = {}
-        for name, config in pairs(vim.lsp.config) do
-            if config.filetypes and vim.tbl_contains(config.filetypes, ft) then
+        for name in pairs(mason_pkg_map) do
+            local config = vim.lsp.config[name]
+            if config and config.filetypes and vim.tbl_contains(config.filetypes, ft) then
                 table.insert(servers, name)
             end
         end
@@ -306,9 +293,21 @@ local cmp_capabilities = (function()
 end)()
 vim.lsp.config("*", { capabilities = cmp_capabilities })
 
--- tsgo (native TypeScript 7 Go LSP)
-vim.lsp.config("tsgo", {
-    cmd = { "npx", "tsgo", "--lsp", "--stdio" },
+-- TypeScript 7 native LSP: `tsc --lsp --stdio` from the project's own
+-- typescript >= 7 package (all projects are on TS >= 7). Prefer the
+-- project-local binary so the editor uses the same compiler as the CLI.
+vim.lsp.config("tsc", {
+    cmd = function(dispatchers, config)
+        local bin = "tsc"
+        local root = config and config.root_dir
+        if root then
+            local local_bin = vim.fs.joinpath(root, "node_modules", ".bin", "tsc")
+            if vim.fn.executable(local_bin) == 1 then
+                bin = local_bin
+            end
+        end
+        return vim.lsp.rpc.start({ bin, "--lsp", "--stdio" }, dispatchers)
+    end,
 
     filetypes = {
         "typescript",
@@ -317,30 +316,31 @@ vim.lsp.config("tsgo", {
         "javascriptreact",
     },
 
-    root_dir = vim.fs.root(0, {
-        "tsconfig.json",
-        "jsconfig.json",
-        "package.json",
-        ".git",
-    }),
+    root_dir = function(bufnr, on_dir)
+        local lockfiles = { "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "bun.lock" }
+        local project_root = vim.fs.root(bufnr, { lockfiles, { ".git" } })
+        on_dir(project_root or vim.fn.getcwd())
+    end,
 
     settings = {
         typescript = {
             inlayHints = {
-                parameterNames = { enabled = "literals" },
+                parameterNames = { enabled = "literals", suppressWhenArgumentMatchesName = true },
                 parameterTypes = { enabled = true },
                 variableTypes = { enabled = true },
+                propertyDeclarationTypes = { enabled = true },
                 functionLikeReturnTypes = { enabled = true },
                 enumMemberValues = { enabled = true },
-            },
-            preferences = {
-                importModuleSpecifier = "non-relative",
             },
         },
         javascript = {
             inlayHints = {
-                parameterNames = { enabled = "literals" },
+                parameterNames = { enabled = "literals", suppressWhenArgumentMatchesName = true },
+                parameterTypes = { enabled = true },
                 variableTypes = { enabled = true },
+                propertyDeclarationTypes = { enabled = true },
+                functionLikeReturnTypes = { enabled = true },
+                enumMemberValues = { enabled = true },
             },
         },
     },
@@ -384,7 +384,7 @@ vim.lsp.config("clangd", {
     root_markers = { "compile_commands.json", "compile_flags.txt", ".clangd", ".git" },
 })
 
-vim.lsp.enable({ "basedpyright", "gopls", "golangci_lint_ls", "lua_ls", "tsgo", "terraform-ls", "bashls", "rust_analyzer", "clangd" })
+vim.lsp.enable({ "basedpyright", "gopls", "golangci_lint_ls", "lua_ls", "tsc", "terraform-ls", "bashls", "rust_analyzer", "clangd" })
 
 -- Enable inlay hints and code lens when the server supports them
 vim.api.nvim_create_autocmd("LspAttach", {
