@@ -573,13 +573,19 @@ if cf_ok then
     end, "Format selection")
 end
 
--- Treesitter 
-local ts_ok, ts = pcall(require, "nvim-treesitter.configs")
+-- Treesitter (main branch API; nvim-treesitter.configs no longer exists)
+local ts_ok, ts = pcall(require, "nvim-treesitter")
 if ts_ok then
     ts.setup({
-        ensure_installed = { "lua", "python", "go", "bash", "json", "yaml", "markdown", "terraform", "hcl", "rust", "toml", "c", "cpp" },
-        highlight        = { enable = true },
-        indent           = { enable = true },
+        install_dir = vim.fn.stdpath("data") .. "/site",
+    })
+    ts.install({ "lua", "python", "go", "bash", "json", "yaml", "markdown", "terraform", "hcl", "rust", "toml", "c", "cpp", "javascript", "typescript", "tsx" })
+    vim.api.nvim_create_autocmd("FileType", {
+        callback = function(args)
+            if pcall(vim.treesitter.start, args.buf) then
+                vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            end
+        end,
     })
 end
 opt.foldmethod = "expr"
