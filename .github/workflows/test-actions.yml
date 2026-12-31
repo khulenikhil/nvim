@@ -1,0 +1,19 @@
+name: test-actions
+
+on:
+  push:
+    branches:
+      - ci/test-actions-no-payment
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke test
+        run: |
+          echo "GitHub Actions smoke test passed without a payment method on file"
+          uname -a
+          pwd
+          ls -la
