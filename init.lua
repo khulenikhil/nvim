@@ -476,13 +476,13 @@ if cf_ok then
         end,
     })
     -- Format as you write: after leaving insert mode and after
-    -- normal-mode edits, debounced per buffer. TextChangedI is
-    -- deliberately excluded (formatting mid-keystroke fights
-    -- completion, cursor, and undo); the formatting guard stops
-    -- the formatter's own changes from retriggering this.
+    -- normal-mode edits (300ms debounce), and while typing in insert
+    -- mode (1s debounce, skipped while the blink menu is open so
+    -- formatting never fights completion accept). The formatting
+    -- guard stops the formatter's own changes from retriggering this.
     local format_timers = {}
     local formatting = {}
-    local function schedule_format(bufnr)
+    local function schedule_format(bufnr, delay_ms)
         if formatting[bufnr]
             or vim.bo[bufnr].buftype ~= ""
             or vim.bo[bufnr].filetype == ""
@@ -496,10 +496,12 @@ if cf_ok then
             format_timers[bufnr] = timer
         end
         timer:stop()
-        timer:start(300, 0, vim.schedule_wrap(function()
+        timer:start(delay_ms or 300, 0, vim.schedule_wrap(function()
             format_timers[bufnr] = nil
             timer:close()
             if not vim.api.nvim_buf_is_valid(bufnr) then return end
+            local blink_ok, blink = pcall(require, "blink.cmp")
+            if blink_ok and blink.is_visible() then return end
             formatting[bufnr] = true
             pcall(conform.format, { bufnr = bufnr, lsp_fallback = true, async = false })
             formatting[bufnr] = nil
@@ -507,7 +509,12 @@ if cf_ok then
     end
     vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
         callback = function(args)
-            schedule_format(args.buf)
+            schedule_format(args.buf, 300)
+        end,
+    })
+    vim.api.nvim_create_autocmd("TextChangedI", {
+        callback = function(args)
+            schedule_format(args.buf, 1000)
         end,
     })
     map("v", "<leader>lf", function()
