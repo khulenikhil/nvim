@@ -45,6 +45,11 @@ if snacks_ok then
         picker       = {
             enabled = true,
             hidden = true,
+            sources = {
+                explorer = {
+                    layout = { layout = { position = "right" } },
+                },
+            },
             -- <C-v> / <C-s> are the built-in vsplit/split keys, but many
             -- terminals swallow <C-v> as "paste" and send a bracketed-paste
             -- instead (which fails with E21 on the non-modifiable picker
