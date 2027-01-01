@@ -471,25 +471,30 @@ if cf_ok then
         },
     })
     local format_timers = {}
+    local autosave_timers = {}
     local formatting = {}
+    local autosaving = {}
     vim.api.nvim_create_autocmd("BufWritePre", {
         callback = function(args)
-            -- Skip when the debounced format-as-you-write cycle just
-            -- formatted this buffer (it writes immediately after).
-            if not formatting[args.buf] then
+            -- Skip when a debounced cycle just formatted this buffer
+            -- (the format cycle writes right after), and for pure
+            -- autosaves (typing in insert mode must not format on
+            -- every write; formatting happens on insert-leave and
+            -- normal-mode edits instead).
+            if not formatting[args.buf] and not autosaving[args.buf] then
                 conform.format({ bufnr = args.buf, lsp_fallback = true })
             end
         end,
     })
-    -- Format and autosave as you write: after leaving insert mode and
-    -- after normal-mode edits (300ms debounce), and while typing in
-    -- insert mode (1s debounce, skipped while the blink menu is open
-    -- so formatting never fights completion accept). Each cycle
-    -- formats synchronously, then writes the buffer if modified. The
-    -- formatting guard stops the formatter's own changes from
-    -- retriggering this.
-    local function schedule_format(bufnr, delay_ms)
-        if formatting[bufnr]
+    -- Format and autosave as you write:
+    -- - InsertLeave/TextChanged: format (300ms debounce, skipped while
+    --   the blink menu is open), then autosave if modified.
+    -- - TextChangedI: autosave only (10ms debounce, no formatting;
+    --   writing the buffer does not disturb completion or the cursor).
+    -- The formatting/autosaving guards stop these cycles' own formats
+    -- and writes from retriggering each other.
+    local function schedule_format(bufnr)
+        if formatting[bufnr] or autosaving[bufnr]
             or vim.bo[bufnr].buftype ~= ""
             or vim.bo[bufnr].filetype == ""
             or vim.api.nvim_buf_line_count(bufnr) > 20000 then
@@ -502,7 +507,7 @@ if cf_ok then
             format_timers[bufnr] = timer
         end
         timer:stop()
-        timer:start(delay_ms or 300, 0, vim.schedule_wrap(function()
+        timer:start(300, 0, vim.schedule_wrap(function()
             format_timers[bufnr] = nil
             timer:close()
             if not vim.api.nvim_buf_is_valid(bufnr) then return end
@@ -520,14 +525,39 @@ if cf_ok then
             formatting[bufnr] = nil
         end))
     end
+    local function schedule_autosave(bufnr)
+        if formatting[bufnr] or autosaving[bufnr]
+            or vim.bo[bufnr].buftype ~= ""
+            or vim.bo[bufnr].filetype == ""
+            or vim.api.nvim_buf_get_name(bufnr) == "" then
+            return
+        end
+        local timer = autosave_timers[bufnr]
+        if not timer then
+            timer = vim.uv.new_timer()
+            if not timer then return end
+            autosave_timers[bufnr] = timer
+        end
+        timer:stop()
+        timer:start(10, 0, vim.schedule_wrap(function()
+            autosave_timers[bufnr] = nil
+            timer:close()
+            if not vim.api.nvim_buf_is_valid(bufnr) or not vim.bo[bufnr].modified then return end
+            autosaving[bufnr] = true
+            pcall(vim.api.nvim_buf_call, bufnr, function()
+                vim.cmd("silent write")
+            end)
+            autosaving[bufnr] = nil
+        end))
+    end
     vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
         callback = function(args)
-            schedule_format(args.buf, 300)
+            schedule_format(args.buf)
         end,
     })
     vim.api.nvim_create_autocmd("TextChangedI", {
         callback = function(args)
-            schedule_format(args.buf, 1000)
+            schedule_autosave(args.buf)
         end,
     })
     map("v", "<leader>lf", function()
