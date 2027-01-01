@@ -272,12 +272,6 @@ function M.load(variant, name)
         hl("DiagnosticFloating" .. sev[1], { fg = sev[2], bg = p.bg_popup })
         hl("DiagnosticSign" .. sev[1], { fg = sev[2] })
     end
-    hl("DiagnosticFloatingError", { fg = p.error, bg = p.bg_popup })
-    hl("DiagnosticFloatingWarn", { fg = p.accent, bg = p.bg_popup })
-    hl("DiagnosticFloatingInfo", { fg = p.tag, bg = p.bg_popup })
-    hl("DiagnosticFloatingHint", { fg = p.fg_dim, bg = p.bg_popup })
-    hl("DiagnosticFloatingOk", { fg = p.added, bg = p.bg_popup })
-
     link("LspDiagnosticsDefaultError", "DiagnosticError")
     link("LspDiagnosticsDefaultWarning", "DiagnosticWarn")
     link("LspDiagnosticsDefaultInformation", "DiagnosticInfo")
@@ -394,8 +388,6 @@ function M.load(variant, name)
             hl("NavicIcons" .. kind, { fg = color })
         end
     end
-    hl("NavicIconsFile", { fg = p.tag })
-
     -- Snacks --------------------------------------------------------------
     hl("SnacksPickerSelected", { fg = p.fg, bg = p.selection_ui, bold = true })
     hl("SnacksPickerMatch", { fg = p.accent, bold = true })
@@ -517,17 +509,6 @@ function M.load(variant, name)
     for i = 1, 6 do
         link("RenderMarkdownQuote" .. i, "RenderMarkdownQuote")
     end
-
-    -- ipynb.nvim (defaults link to Comment/Special/Number/Diagnostic*)
-    hl("IpynbBorder", { fg = p.fg_dim })
-    hl("IpynbBorderHover", { fg = p.special })
-    hl("IpynbBorderActive", { fg = p.constant, bold = true })
-    hl("IpynbExecCount", { fg = p.constant })
-    hl("IpynbOutput", { fg = p.fg_dim })
-    hl("IpynbOutputError", { fg = p.error })
-    hl("IpynbExecuting", { fg = p.accent, bold = true })
-    hl("IpynbQueued", { fg = p.fg_dim, italic = true })
-    hl("IpynbHint", { fg = p.comment, italic = true })
 
     -- LuaSnip node extmarks (Luasnip<Node><state>)
     for _, node in ipairs({

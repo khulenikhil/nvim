@@ -8,14 +8,20 @@ local function tmux_session_name(path)
     return (base:gsub("%.", "_"))
 end
 
-local function tmux_session_exists(session)
+local function tmux_sessions()
     local result = vim.system({
         "tmux",
-        "has-session",
-        "-t",
-        session,
-    }, {text = true}):wait()
-    return result.code == 0
+        "list-sessions",
+        "-F",
+        "#{session_name}",
+    }, { text = true }):wait()
+    local sessions = {}
+    if result.code == 0 and result.stdout then
+        for line in result.stdout:gmatch("[^\r\n]+") do
+            sessions[line] = true
+        end
+    end
+    return sessions
 end
 
 local function git_worktrees(repo)
@@ -61,6 +67,7 @@ end
 
 local function discover()
     local items = {}
+    local sessions = tmux_sessions()
 
     for _, project_dir in ipairs(vim.fn.glob(M.root .. "/*", false, true)) do
         if vim.fn.isdirectory(project_dir) == 1 then
@@ -74,7 +81,7 @@ local function discover()
                 file = project_dir,
                 branch = git_branch(project_dir),
                 session = project_session,
-                session_exists = tmux_session_exists(project_session),
+                session_exists = sessions[project_session] == true,
             })
 
             local default = project_dir .. "/default"
@@ -93,7 +100,7 @@ local function discover()
                         file = default,
                         branch = git_branch(default),
                         session = tmux_session_name(default),
-                        session_exists = tmux_session_exists(tmux_session_name(default)),
+                        session_exists = sessions[tmux_session_name(default)] == true,
                     })
                     for _, wt_dir in ipairs(vim.fn.glob(project_dir .. "/worktrees/*", false, true)) do
                         if vim.fn.isdirectory(wt_dir) == 1 then
@@ -105,7 +112,7 @@ local function discover()
                                 file = wt_dir,
                                 branch = git_branch(wt_dir),
                                 session = session,
-                                session_exists = tmux_session_exists(session),
+                                session_exists = sessions[session] == true,
                             })
                         end
                     end
@@ -120,7 +127,7 @@ local function discover()
                             file = wt.path,
                             branch = wt.branch,
                             session = session,
-                            session_exists = tmux_session_exists(session),
+                            session_exists = sessions[session] == true,
                         })
                     end
                 end
@@ -136,6 +143,10 @@ local function discover()
 end
 
 function M.switch()
+    if not Snacks then
+        vim.notify("snacks.nvim not loaded", vim.log.levels.ERROR)
+        return
+    end
     local items = discover()
 
     if #items == 0 then

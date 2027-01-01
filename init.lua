@@ -19,14 +19,11 @@ vim.pack.add({
     { src = "https://github.com/hrsh7th/cmp-buffer" },
     { src = "https://github.com/hrsh7th/cmp-path" },
     { src = "https://github.com/L3MON4D3/LuaSnip" },
-    { src = "https://github.com/saadparwaiz1/cmp_luasnip" },
     { src = "https://github.com/MeanderingProgrammer/render-markdown.nvim" },
     { src = "https://github.com/folke/snacks.nvim" },
     { src = "https://github.com/mason-org/mason.nvim" },
     { src = "https://github.com/EdenEast/nightfox.nvim.git" },
-    { src = "https://github.com/rebelot/kanagawa.nvim" },
     { src = "https://github.com/Vigemus/iron.nvim" },
-    { src = "https://github.com/ajbucci/ipynb.nvim" },
 })
 
 -- Colorscheme: hand-ported Ayu in colors/ayu*.lua +
@@ -44,8 +41,6 @@ if snacks_ok then
         input        = { enabled = true },
         scroll       = { enabled = true },
         words        = { enabled = true },
-        terminal     = { enabled = true },
-        bufdelete    = { enabled = true },
         dashboard    = { 
             enabled = true,
             sections = {
@@ -180,117 +175,45 @@ vim.lsp.config("lua_ls", {
 })
 
 local mason_ok, mason = pcall(require, "mason")
-local registry_ok, registry = pcall(require, "mason-registry")
-if mason_ok and registry_ok then
+if mason_ok and pcall(require, "mason-registry") then
     mason.setup()
-    local prompted = {}
-    -- Map lspconfig server names to mason package names.
-    -- tsc maps to typescript-language-server: projects on TypeScript
-    -- < 7 (whose tsc has no --lsp mode) use it against the project's
-    -- own typescript/lib, so it must be installed for them to work.
-    local mason_pkg_map = {
-        tsc              = "typescript-language-server",
-        ty               = "ty",
-        gopls            = "gopls",
-        golangci_lint_ls = "golangci-lint-langserver",
-        lua_ls           = "lua-language-server",
-        ["terraform-ls"] = "terraform-ls",
-        bashls           = "bash-language-server",
-        rust_analyzer    = "rust-analyzer",
-        clangd           = "clangd",
+    -- LSP servers used by this config (Mason package name == binary name
+    -- for each). Install/update manually with :MasonInstall <names>;
+    -- there is no runtime auto-install on file open anymore. Servers
+    -- whose binaries come from elsewhere (project-local tsc, cargo
+    -- rust-analyzer, system clangd/terraform-ls) satisfy the check
+    -- below via PATH, so they need no Mason install.
+    local mason_servers = {
+        "ty",
+        "gopls",
+        "golangci-lint-langserver",
+        "lua-language-server",
+        "typescript-language-server",
+        "terraform-ls",
+        "bash-language-server",
+        "rust-analyzer",
+        "clangd",
     }
-    local function servers_for_ft(ft)
-        -- vim.lsp.config cannot be enumerated with pairs() (it only yields
-        -- the internal _configs key), so iterate the known mason servers
-        -- and look each config up by name.
-        local servers = {}
-        for name in pairs(mason_pkg_map) do
-            local config = vim.lsp.config[name]
-            if config and config.filetypes and vim.tbl_contains(config.filetypes, ft) then
-                table.insert(servers, name)
+    -- Warn once at startup if a configured server binary resolves
+    -- nowhere on PATH (Mason bin, system, cargo, project-local).
+    vim.schedule(function()
+        local missing = {}
+        for _, server in ipairs(mason_servers) do
+            if vim.fn.exepath(server) == "" then
+                table.insert(missing, server)
             end
         end
-        table.sort(servers)
-        return servers
-    end
-
-    vim.api.nvim_create_autocmd("FileType", {
-        callback = function(args)
-            vim.schedule(function()
-                local missing = {}
-
-                for _, server in ipairs(servers_for_ft(args.match)) do
-                    if not prompted[server] then
-                        local pkg_name = mason_pkg_map[server]
-                        if pkg_name then
-                            local ok, pkg = pcall(registry.get_package, pkg_name)
-
-                            if ok and not pkg:is_installed() then
-                                table.insert(missing, {
-                                    server = server,
-                                    package = pkg,
-                                })
-                            end
-                        end
-                    end
-                end
-
-                if #missing == 0 then
-                    return
-                end
-
-                if #missing == 1 then
-                    local item = missing[1]
-
-                    vim.ui.select({ "Install", "Cancel" }, {
-                        prompt = ("Install %s?"):format(item.server),
-                    }, function(choice)
-                        prompted[item.server] = true
-
-                        if choice == "Install" then
-                            item.package:install()
-                        end
-                    end)
-
-                    return
-                end
-
-                if snacks_ok then
-                    Snacks.picker.select(missing, {
-                        prompt = "Select language server to install",
-                        format_item = function(item)
-                            return item.server
-                        end,
-                    }, function(item)
-                        if item then
-                            prompted[item.server] = true
-                            item.package:install()
-                        end
-                    end)
-                else
-                    local names = vim.tbl_map(function(item)
-                        return item.server
-                    end, missing)
-
-                    vim.ui.select(names, {
-                        prompt = "Select language server to install",
-                    }, function(choice)
-                        if not choice then
-                            return
-                        end
-
-                        for _, item in ipairs(missing) do
-                            if item.server == choice then
-                                prompted[item.server] = true
-                                item.package:install()
-                                break
-                            end
-                        end
-                    end)
-                end
-            end)
-        end,
-    })
+        if #missing > 0 then
+            vim.notify(
+                ("Missing LSP servers (%s) - install with :MasonInstall %s"):format(
+                    table.concat(missing, ", "),
+                    table.concat(missing, " ")
+                ),
+                vim.log.levels.WARN,
+                { title = "Mason" }
+            )
+        end
+    end)
 end
 
 -- nvim-cmp capabilities for LSP
@@ -451,53 +374,26 @@ vim.api.nvim_create_autocmd("LspAttach", {
                 "BufWinEnter",
                 "BufWritePost",
                 "InsertLeave",
-                "TextChanged",
-                "TextChangedI",
-                "CursorHold",
-                "CursorHoldI",
                 "FocusGained",
             }, {
                 group = codelens_group,
                 buffer = ev.buf,
                 callback = function()
-                    vim.lsp.codelens.enable(true, { bufnr = ev.buf })
+                    vim.lsp.codelens.refresh()
                 end,
             })
         end
 
-        -- Symbol highlighting
-        if client:supports_method("textDocument/documentHighlight") then
-            local highlight_group = vim.api.nvim_create_augroup(
-                "lsp-highlight-" .. ev.buf,
-                { clear = true }
-            )
+        -- Reference highlighting is handled by snacks.words (enabled
+        -- above), which drives the same documentHighlight requests.
 
-            vim.api.nvim_create_autocmd(
-                { "CursorHold", "CursorHoldI" },
-                {
-                    group = highlight_group,
-                    buffer = ev.buf,
-                    callback = vim.lsp.buf.document_highlight,
-                }
-            )
-
-            vim.api.nvim_create_autocmd(
-                { "CursorMoved", "CursorMovedI" },
-                {
-                    group = highlight_group,
-                    buffer = ev.buf,
-                    callback = vim.lsp.buf.clear_references,
-                }
-            )
-        end
-
-        -- Navic breadcrumbs (highlight=true so NavicIcons*/NavicText
-        -- colors from the colorscheme are actually used in the winbar)
+        -- Navic breadcrumbs (setup once below with highlight=true; here
+        -- only attach, and only for the first capable client per buffer)
         local ok, navic = pcall(require, "nvim-navic")
         if ok
             and client:supports_method("textDocument/documentSymbol")
+            and not navic.get_data(ev.buf)
             then
-                navic.setup({ highlight = true })
                 navic.attach(client, ev.buf)
             end
         end,
@@ -589,20 +485,12 @@ if cf_ok then
             ["terraform-vars"] = { "terraform_fmt" },
             sh = { "shfmt" },
             bash = { "shfmt" },
-            c = {"astyle"},
             rust = { "rustfmt" },
         },
     })
     vim.api.nvim_create_autocmd("BufWritePre", {
         callback = function(args)
             conform.format({ bufnr = args.buf, lsp_fallback = true })
-        end,
-    })
-    vim.api.nvim_create_autocmd("InsertLeave", {
-        callback = function(args)
-            if vim.bo[args.buf].filetype ~= "" then
-                conform.format({ bufnr = args.buf, lsp_fallback = true })
-            end
         end,
     })
     map("v", "<leader>lf", function()
@@ -722,7 +610,6 @@ if iron_ok then
                     block_dividers = { "# %%", "#%%" },
                     env = { PYTHON_BASIC_REPL = "1" }, -- needed for python3.13+
                 },
-                lua = { command = { "lua" } },
                 javascript = { command = { "node" } },
                 typescript = { command = { "node" } },
             },
@@ -771,14 +658,7 @@ if lualine_ok then
             lualine_a = { "mode" },
             lualine_b = { "branch", "diff" },
             lualine_c = { "filename", "diagnostics" },
-            lualine_x = {
-                "filetype",
-                {
-                    require("ipynb.kernel").statusline,
-                    cond = require("ipynb.kernel").statusline_visible,
-                    color = require("ipynb.kernel").statusline_color,
-                },
-            },
+            lualine_x = { "filetype" },
             lualine_y = { "progress" },
             lualine_z = { "location" },
         },
@@ -803,29 +683,11 @@ if lualine_ok then
 end
 
 -- Render markdown
--- ipynb.nvim: markdown cells in notebooks get persistent rendering via
--- render-markdown attaching to the `ipynb` filetype (with injected TS langs).
 local rm_ok, render_markdown = pcall(require, "render-markdown")
 if rm_ok then
     render_markdown.setup({
-        file_types = { "markdown", "ipynb" },
-        overrides = {
-            filetype = {
-                ipynb = {
-                    anti_conceal = { enabled = false },
-                },
-            },
-        },
+        file_types = { "markdown" },
     })
-end
-
--- ipynb.nvim (Jupyter notebooks)
--- Requires: treesitter (parser auto-compiles on first load),
--- python with jupyter_client for kernel execution.
--- LSP support works through existing ty config.
-local ipynb_ok, ipynb = pcall(require, "ipynb")
-if ipynb_ok then
-    ipynb.setup({})
 end
 
 
@@ -846,6 +708,10 @@ end
 -- Winbar breadcrumbs
 local navic_ok_winbar, navic_winbar = pcall(require, "nvim-navic")
 if navic_ok_winbar then
+    -- highlight=true so NavicIcons*/NavicText colors from the
+    -- colorscheme are actually used in the winbar (set up once here,
+    -- not on every LspAttach)
+    navic_winbar.setup({ highlight = true })
     vim.opt.winbar = "%{%v:lua.require'nvim-navic'.get_location()%}"
 end
 
@@ -866,13 +732,13 @@ map("n", "<leader>lh", function()
     })
 end, "Hover docs")
 map("n", "<leader>ls", vim.lsp.buf.signature_help, "Signature help")
-map("n", "<leader>lf", vim.lsp.buf.format,         "LSP format")
+map("n", "<leader>lf", function() if conform then conform.format({ lsp_fallback = true }) end end, "Format buffer")
 
 -- Ctrl-Space triggers nvim-cmp (configured above)
 
 -- Diagnostics
-map("n", "[d",        vim.diagnostic.goto_prev,  "Prev diagnostic")
-map("n", "]d",        vim.diagnostic.goto_next,  "Next diagnostic")
+map("n", "[d",        function() vim.diagnostic.jump({ count = -1 }) end, "Prev diagnostic")
+map("n", "]d",        function() vim.diagnostic.jump({ count = 1 }) end,  "Next diagnostic")
 map("n", "<leader>e", vim.diagnostic.open_float, "Diagnostic float")
 
 -- Window navigation
