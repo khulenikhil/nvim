@@ -19,18 +19,12 @@ vim.pack.add({
     { src = "https://github.com/EdenEast/nightfox.nvim.git" },
 })
 
--- Colorscheme: hand-ported Ayu in colors/ayu*.lua +
--- lua/ayu/{init,palette}.lua (no ayu plugin). "ayu" follows
--- 'background'; ayu-dark / ayu-mirage / ayu-light pin a variant.
--- carbonfox: brighten comments/line numbers to match the Zed port
--- (nightfox defaults derive them darker: comment #6e6f70).
-require("nightfox").setup({
-    groups = { carbonfox = {
-        Comment = { fg = "#9aa1ab" },
-        LineNr  = { fg = "#9aa1ab" },
-    } },
-})
-vim.cmd.colorscheme("carbonfox")
+-- Colorscheme: hand-ported oxocarbon in colors/oxocarbon.lua (near-black,
+-- carbonfox-inspired; syntax-forward italics/bold, see the file header).
+-- Ayu is also hand-ported in colors/ayu*.lua + lua/ayu/{init,palette}.lua
+-- (no ayu plugin): "ayu" follows 'background'; ayu-dark / ayu-mirage /
+-- ayu-light pin a variant. Switch back with :colorscheme ayu*.
+vim.cmd.colorscheme("oxocarbon")
 
 -- snacks.nvim
 local snacks_ok, snacks = pcall(require, "snacks")
