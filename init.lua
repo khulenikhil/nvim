@@ -470,18 +470,24 @@ if cf_ok then
             rust = { "rustfmt" },
         },
     })
-    vim.api.nvim_create_autocmd("BufWritePre", {
-        callback = function(args)
-            conform.format({ bufnr = args.buf, lsp_fallback = true })
-        end,
-    })
-    -- Format as you write: after leaving insert mode and after
-    -- normal-mode edits (300ms debounce), and while typing in insert
-    -- mode (1s debounce, skipped while the blink menu is open so
-    -- formatting never fights completion accept). The formatting
-    -- guard stops the formatter's own changes from retriggering this.
     local format_timers = {}
     local formatting = {}
+    vim.api.nvim_create_autocmd("BufWritePre", {
+        callback = function(args)
+            -- Skip when the debounced format-as-you-write cycle just
+            -- formatted this buffer (it writes immediately after).
+            if not formatting[args.buf] then
+                conform.format({ bufnr = args.buf, lsp_fallback = true })
+            end
+        end,
+    })
+    -- Format and autosave as you write: after leaving insert mode and
+    -- after normal-mode edits (300ms debounce), and while typing in
+    -- insert mode (1s debounce, skipped while the blink menu is open
+    -- so formatting never fights completion accept). Each cycle
+    -- formats synchronously, then writes the buffer if modified. The
+    -- formatting guard stops the formatter's own changes from
+    -- retriggering this.
     local function schedule_format(bufnr, delay_ms)
         if formatting[bufnr]
             or vim.bo[bufnr].buftype ~= ""
@@ -504,6 +510,13 @@ if cf_ok then
             if blink_ok and blink.is_visible() then return end
             formatting[bufnr] = true
             pcall(conform.format, { bufnr = bufnr, lsp_fallback = true, async = false })
+            if vim.api.nvim_buf_is_valid(bufnr)
+                and vim.bo[bufnr].modified
+                and vim.api.nvim_buf_get_name(bufnr) ~= "" then
+                pcall(vim.api.nvim_buf_call, bufnr, function()
+                    vim.cmd("silent write")
+                end)
+            end
             formatting[bufnr] = nil
         end))
     end
