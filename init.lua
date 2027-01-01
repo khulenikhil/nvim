@@ -182,11 +182,11 @@ if mason_ok and registry_ok then
     mason.setup()
     local prompted = {}
     -- Map lspconfig server names to mason package names.
-    -- Servers not in this map (e.g. tsc, which uses the project's own
-    -- TypeScript >= 7 binary from node_modules) are skipped for
-    -- mason auto-install.
+    -- tsc maps to typescript-language-server: projects on TypeScript
+    -- < 7 (whose tsc has no --lsp mode) use it against the project's
+    -- own typescript/lib, so it must be installed for them to work.
     local mason_pkg_map = {
-        basedpyright     = "basedpyright",
+        tsc              = "typescript-language-server",
         gopls            = "gopls",
         golangci_lint_ls = "golangci-lint-langserver",
         lua_ls           = "lua-language-server",
@@ -296,20 +296,51 @@ local cmp_capabilities = (function()
 end)()
 vim.lsp.config("*", { capabilities = cmp_capabilities })
 
--- TypeScript 7 native LSP: `tsc --lsp --stdio` from the project's own
--- typescript >= 7 package (all projects are on TS >= 7). Prefer the
--- project-local binary so the editor uses the same compiler as the CLI.
+-- TypeScript LSP, chosen by the project's own TypeScript major:
+--   >= 7 : native `tsc --lsp --stdio` from node_modules/.bin/tsc
+--   <  7 : typescript-language-server --stdio against the project's
+--          typescript/lib (TS 5/6 tsc rejects --lsp, so the native
+--          server exits immediately and no client ever attaches)
+--   none : typescript-language-server with its bundled TypeScript
+--          (project deps not installed yet; basic features only)
+local function ts_major(root)
+    if not root then return nil end
+    local pj = io.open(vim.fs.joinpath(root, "node_modules", "typescript", "package.json"), "r")
+    if not pj then return nil end
+    local ok, decoded = pcall(vim.json.decode, pj:read("*a"))
+    pj:close()
+    local version = ok and decoded and decoded.version or nil
+    return version and tonumber(version:match("^(%d+)")) or nil
+end
+
 vim.lsp.config("tsc", {
     cmd = function(dispatchers, config)
-        local bin = "tsc"
         local root = config and config.root_dir
-        if root then
+        local major = ts_major(root)
+        if major and major >= 7 then
+            local bin = "tsc"
             local local_bin = vim.fs.joinpath(root, "node_modules", ".bin", "tsc")
             if vim.fn.executable(local_bin) == 1 then
                 bin = local_bin
             end
+            return vim.lsp.rpc.start({ bin, "--lsp", "--stdio" }, dispatchers)
         end
-        return vim.lsp.rpc.start({ bin, "--lsp", "--stdio" }, dispatchers)
+        local tls = vim.fn.exepath("typescript-language-server")
+        if tls == "" then
+            local mason_bin = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin", "typescript-language-server")
+            tls = vim.fn.executable(mason_bin) == 1 and mason_bin or "typescript-language-server"
+        end
+        return vim.lsp.rpc.start({ tls, "--stdio" }, dispatchers)
+    end,
+
+    -- Point typescript-language-server at the project's own TypeScript
+    -- lib so features/diagnostics match the project's compiler version.
+    before_init = function(_, config)
+        local root = config.root_dir
+        local lib = root and vim.fs.joinpath(root, "node_modules", "typescript", "lib")
+        config.init_options = {
+            tsserver = { path = (lib and vim.fn.isdirectory(lib) == 1) and lib or nil },
+        }
     end,
 
     filetypes = {
