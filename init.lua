@@ -475,6 +475,41 @@ if cf_ok then
             conform.format({ bufnr = args.buf, lsp_fallback = true })
         end,
     })
+    -- Format as you write: after leaving insert mode and after
+    -- normal-mode edits, debounced per buffer. TextChangedI is
+    -- deliberately excluded (formatting mid-keystroke fights
+    -- completion, cursor, and undo); the formatting guard stops
+    -- the formatter's own changes from retriggering this.
+    local format_timers = {}
+    local formatting = {}
+    local function schedule_format(bufnr)
+        if formatting[bufnr]
+            or vim.bo[bufnr].buftype ~= ""
+            or vim.bo[bufnr].filetype == ""
+            or vim.api.nvim_buf_line_count(bufnr) > 20000 then
+            return
+        end
+        local timer = format_timers[bufnr]
+        if not timer then
+            timer = vim.uv.new_timer()
+            if not timer then return end
+            format_timers[bufnr] = timer
+        end
+        timer:stop()
+        timer:start(300, 0, vim.schedule_wrap(function()
+            format_timers[bufnr] = nil
+            timer:close()
+            if not vim.api.nvim_buf_is_valid(bufnr) then return end
+            formatting[bufnr] = true
+            pcall(conform.format, { bufnr = bufnr, lsp_fallback = true, async = false })
+            formatting[bufnr] = nil
+        end))
+    end
+    vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
+        callback = function(args)
+            schedule_format(args.buf)
+        end,
+    })
     map("v", "<leader>lf", function()
         conform.format({ range = {
             start = vim.api.nvim_buf_get_mark(0, "<"),
