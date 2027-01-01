@@ -16,29 +16,17 @@
       "rev": "c642487086dbd9a93160e1679a1327be111cbc25",
       "src": "https://github.com/hrsh7th/cmp-path"
     },
-    "cmp_luasnip": {
-      "rev": "98d9cb5c2c38532bd9bdb481067b20fea8f32e90",
-      "src": "https://github.com/saadparwaiz1/cmp_luasnip"
-    },
     "conform.nvim": {
-      "rev": "a4938f667f36de219b97becb363c6d2296150ef2",
+      "rev": "d016443b1275c990cb7b278777e1129ee403191f",
       "src": "https://github.com/stevearc/conform.nvim"
     },
     "gitsigns.nvim": {
-      "rev": "18afa45c4ca6dc8aaf6dacaca7559fc5c290cb48",
+      "rev": "af9d944f1975414b5642cc189fb80af65f04d547",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
     },
-    "ipynb.nvim": {
-      "rev": "298ac5586179280042f3d83aef755d2c014a5ce1",
-      "src": "https://github.com/ajbucci/ipynb.nvim"
-    },
     "iron.nvim": {
-      "rev": "412bda80063d88f92041322655c35e5c34f341a0",
+      "rev": "be7b85e4c587042932f813135becc4e1859c13c3",
       "src": "https://github.com/Vigemus/iron.nvim"
-    },
-    "kanagawa.nvim": {
-      "rev": "bb85e4bfc8d89b0e62c8fa53ccdd13d12e2f77b3",
-      "src": "https://github.com/rebelot/kanagawa.nvim"
     },
     "lualine.nvim": {
       "rev": "221ce6b2d999187044529f49da6554a92f740a96",
@@ -61,24 +49,20 @@
       "src": "https://github.com/SmiteshP/nvim-navic"
     },
     "nvim-treesitter": {
-      "rev": "194492ac65136f5ad94e1815624cc8c2c59851c1",
+      "rev": "5cc7f4c105f890c010edd75d70537d2062517b7e",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter",
       "version": "'main'"
     },
     "nvim-web-devicons": {
-      "rev": "ff24e6b2dca4468aceb55418aa6938273dadb8eb",
+      "rev": "1058ecdb7f3b6395dd464b02581ee0e4b1ff44d9",
       "src": "https://github.com/nvim-tree/nvim-web-devicons"
     },
-    "plenary.nvim": {
-      "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
-      "src": "https://github.com/nvim-lua/plenary.nvim"
-    },
     "render-markdown.nvim": {
-      "rev": "d0eec75532054052517b493f70d9e804fb40a35c",
+      "rev": "980585a14875971b375d7736e1ac35152834fce0",
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
     "snacks.nvim": {
-      "rev": "c3c86b1f7bd0b5da81f04d6a36b137ae50f2f44e",
+      "rev": "b7ad0b6936caf42f8b62602db05b13dcad749783",
       "src": "https://github.com/folke/snacks.nvim"
     },
     "uv.nvim": {

@@ -6,7 +6,6 @@ vim.g.maplocalleader = "\\"
 
 -- Plugins 
 vim.pack.add({
-    { src = "https://github.com/nvim-lua/plenary.nvim" },
     { src = "https://github.com/lewis6991/gitsigns.nvim" },
     { src = "https://github.com/stevearc/conform.nvim" },
     { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main", build = ":TSUpdate" },
