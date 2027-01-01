@@ -16,7 +16,6 @@ vim.pack.add({
     { src = "https://github.com/MeanderingProgrammer/render-markdown.nvim" },
     { src = "https://github.com/folke/snacks.nvim" },
     { src = "https://github.com/mason-org/mason.nvim" },
-    { src = "https://github.com/EdenEast/nightfox.nvim.git" },
 })
 
 -- Colorscheme: hand-ported oxocarbon in colors/oxocarbon.lua (near-black,
