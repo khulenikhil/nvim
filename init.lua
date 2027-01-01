@@ -139,13 +139,16 @@ vim.filetype.add({
 })
 
 -- LSP 
-vim.lsp.config("basedpyright", {
-    cmd          = { "basedpyright-langserver", "--stdio" },
+-- ty: native uv integration covers uv projects (.venv discovery) and
+-- PEP 723 inline scripts (per-script envs synced by ty itself).
+-- useUv = "on" enables both project and script modes in one server.
+-- Multi-file scripts: put [tool.ty.environment] root = ["."] inside the
+-- entry script's inline metadata so sibling modules resolve.
+vim.lsp.config("ty", {
+    cmd          = { "ty", "server" },
     filetypes    = { "python" },
-    root_markers = { "pyproject.toml", "setup.py", "setup.cfg", ".git" },
-    settings     = {
-        basedpyright = { analysis = { typeCheckingMode = "standard", venvPath = ".", venv = ".venv" } },
-    },
+    root_markers = { "ty.toml", "pyproject.toml", ".git" },
+    init_options = { experimental = { useUv = "on" } },
 })
 
 vim.lsp.config("gopls", {
@@ -187,6 +190,7 @@ if mason_ok and registry_ok then
     -- own typescript/lib, so it must be installed for them to work.
     local mason_pkg_map = {
         tsc              = "typescript-language-server",
+        ty               = "ty",
         gopls            = "gopls",
         golangci_lint_ls = "golangci-lint-langserver",
         lua_ls           = "lua-language-server",
@@ -418,7 +422,7 @@ vim.lsp.config("clangd", {
     root_markers = { "compile_commands.json", "compile_flags.txt", ".clangd", ".git" },
 })
 
-vim.lsp.enable({ "basedpyright", "gopls", "golangci_lint_ls", "lua_ls", "tsc", "terraform-ls", "bashls", "rust_analyzer", "clangd" })
+vim.lsp.enable({ "ty", "gopls", "golangci_lint_ls", "lua_ls", "tsc", "terraform-ls", "bashls", "rust_analyzer", "clangd" })
 
 -- Enable inlay hints and code lens when the server supports them
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -818,7 +822,7 @@ end
 -- ipynb.nvim (Jupyter notebooks)
 -- Requires: treesitter (parser auto-compiles on first load),
 -- python with jupyter_client for kernel execution.
--- LSP support works through existing basedpyright config.
+-- LSP support works through existing ty config.
 local ipynb_ok, ipynb = pcall(require, "ipynb")
 if ipynb_ok then
     ipynb.setup({})
