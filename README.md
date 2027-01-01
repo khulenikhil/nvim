@@ -8,7 +8,7 @@ git clone https://github.com/khulenikhil/nvim.git ~/.config/nvim
 ```
 
 Install the configured LSP servers/formatters with
-`:MasonInstall ty gopls golangci-lint-langserver lua-language-server typescript-language-server terraform-ls bash-language-server rust-analyzer clangd stylua prettierd shfmt`
+`:MasonInstall ty gopls lua-language-server typescript-language-server terraform-ls bash-language-server rust-analyzer clangd stylua prettierd shfmt`
 (some are also available as system/cargo packages). The `<leader>w`
 workspace switcher additionally needs tmux and a `workspaceup` shell
 function.
@@ -24,6 +24,6 @@ function.
 Tweak colors in `lua/ayu/palette.lua` (single source; alpha upstream
 colors are pre-blended to solid hex there). Groups cover core UI,
 legacy syntax, Treesitter `@*`, LSP/diagnostics, terminal colors, and
-the plugins in this config (Snacks, gitsigns, nvim-cmp, navic,
-render-markdown, Mason, LuaSnip). Lualine follows via
+the plugins in this config (Snacks, gitsigns, blink.cmp, navic,
+render-markdown, Mason). Lualine follows via
 `lua/ayu/lualine.lua` + `lua/lualine/themes/ayu*.lua` (`theme = "auto"`).

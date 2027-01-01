@@ -354,7 +354,7 @@ function M.load(variant, name)
     link("GitSignsDeleteVirtLnInLine", "GitSignsDeleteLnInline")
     link("GitSignsVirtLnum", "GitSignsDeleteVirtLn")
 
-    -- nvim-cmp / navic kinds ------------------------------------------------
+    -- blink.cmp / navic kinds -----------------------------------------------
     local kinds = {
         Text = p.fg, Method = p.func, Function = p.func, Constructor = p.func,
         Field = p.markup, Variable = p.fg, Class = p.entity, Interface = p.tag,
@@ -366,18 +366,18 @@ function M.load(variant, name)
         TypeParameter = p.tag, Null = p.constant, Namespace = p.string,
         Package = p.string, Object = p.special, Keymap = p.keyword,
     }
-    hl("CmpItemKind", { fg = p.fg })
-    hl("CmpItemKindDefault", { fg = p.fg_dim })
-    hl("CmpItemAbbr", { fg = p.fg, bg = p.bg_panel })
-    hl("CmpItemAbbrMatch", { fg = p.accent, bold = true })
-    hl("CmpItemAbbrMatchFuzzy", { fg = p.accent, bold = true })
-    hl("CmpItemAbbrDeprecated", { fg = p.comment, strikethrough = true })
-    hl("CmpItemMenu", { fg = p.fg_dim, italic = true })
-    hl("CmpBorder", { fg = p.border, bg = p.bg_panel })
+    hl("BlinkCmpKind", { fg = p.fg })
+    hl("BlinkCmpKindDefault", { fg = p.fg_dim })
+    hl("BlinkCmpLabel", { fg = p.fg, bg = p.bg_panel })
+    hl("BlinkCmpLabelMatch", { fg = p.accent, bold = true })
+    hl("BlinkCmpLabelDeprecated", { fg = p.comment, strikethrough = true })
+    hl("BlinkCmpLabelDetail", { fg = p.fg_dim, italic = true })
+    hl("BlinkCmpLabelDescription", { fg = p.fg_dim, italic = true })
+    hl("BlinkCmpSource", { fg = p.fg_dim, italic = true })
+    hl("BlinkCmpMenu", { fg = p.fg, bg = p.bg_panel })
+    hl("BlinkCmpMenuBorder", { fg = p.border, bg = p.bg_panel })
     for kind, color in pairs(kinds) do
-        hl("CmpItemKind" .. kind, { fg = color })
-        -- nvim-cmp derives the icon group this way
-        hl("CmpItemKind" .. kind .. "Icon", { fg = color })
+        hl("BlinkCmpKind" .. kind, { fg = color })
     end
 
     hl("NavicText", { fg = p.fg })
@@ -509,23 +509,6 @@ function M.load(variant, name)
     for i = 1, 6 do
         link("RenderMarkdownQuote" .. i, "RenderMarkdownQuote")
     end
-
-    -- LuaSnip node extmarks (Luasnip<Node><state>)
-    for _, node in ipairs({
-        "Text", "Insert", "Choice", "Function", "Dynamic",
-        "Snippet", "Exit", "Restore", "Visual",
-    }) do
-        hl("Luasnip" .. node .. "NodeActive", { bg = p.word_highlight })
-        hl("Luasnip" .. node .. "NodePassive", { bg = p.bg_line })
-        hl("Luasnip" .. node .. "NodeVisited", { bg = p.bg_line })
-        hl("Luasnip" .. node .. "NodeUnvisited", { bg = p.bg_line })
-        hl("Luasnip" .. node .. "NodeSnippetPassive", { bg = p.bg_panel })
-    end
-    hl("LuasnipSnippetActive", { bg = p.word_highlight })
-    hl("LuasnipSnippetPassive", { bg = p.bg_panel })
-    hl("LuasnipSnippetVisited", { bg = p.bg_line })
-    hl("LuasnipSnippetUnvisited", { bg = p.bg_line })
-    hl("LuasnipSnippetSnippetPassive", { bg = p.bg_panel })
 
     -- Mason -----------------------------------------------------------------
     hl("MasonHeader", { fg = p.accent_on, bg = p.accent, bold = true })

@@ -111,7 +111,7 @@ opt.shiftwidth  = 4
 opt.expandtab   = true
 opt.smartindent = true
 
--- nvim-cmp handles completion
+-- blink.cmp handles completion (setup below)
 
 -- Diagnostics 
 local sev = vim.diagnostic.severity
@@ -154,12 +154,6 @@ vim.lsp.config("gopls", {
     },
 })
 
-vim.lsp.config("golangci_lint_ls", {
-    cmd          = { "golangci-lint-langserver" },
-    filetypes    = { "go", "gomod" },
-    root_markers = { "go.mod", ".git" },
-})
-
 vim.lsp.config("lua_ls", {
     cmd          = { "lua-language-server" },
     filetypes    = { "lua" },
@@ -185,7 +179,6 @@ if mason_ok and pcall(require, "mason-registry") then
     local mason_servers = {
         "ty",
         "gopls",
-        "golangci-lint-langserver",
         "lua-language-server",
         "typescript-language-server",
         "terraform-ls",
@@ -215,12 +208,12 @@ if mason_ok and pcall(require, "mason-registry") then
     end)
 end
 
--- nvim-cmp capabilities for LSP
-local cmp_capabilities = (function()
-    local ok, cmp_lsp = pcall(require, "cmp_nvim_lsp")
-    return ok and cmp_lsp.default_capabilities() or vim.lsp.protocol.make_client_capabilities()
+-- blink.cmp capabilities for LSP
+local blink_capabilities = (function()
+    local ok, blink = pcall(require, "blink.cmp")
+    return ok and blink.get_lsp_capabilities() or vim.lsp.protocol.make_client_capabilities()
 end)()
-vim.lsp.config("*", { capabilities = cmp_capabilities })
+vim.lsp.config("*", { capabilities = blink_capabilities })
 
 -- TypeScript LSP, chosen by the project's own TypeScript major:
 --   >= 7 : native `tsc --lsp --stdio` from node_modules/.bin/tsc
@@ -344,7 +337,7 @@ vim.lsp.config("clangd", {
     root_markers = { "compile_commands.json", "compile_flags.txt", ".clangd", ".git" },
 })
 
-vim.lsp.enable({ "ty", "gopls", "golangci_lint_ls", "lua_ls", "tsc", "terraform-ls", "bashls", "rust_analyzer", "clangd" })
+vim.lsp.enable({ "ty", "gopls", "lua_ls", "tsc", "terraform-ls", "bashls", "rust_analyzer", "clangd" })
 
 -- Enable inlay hints and code lens when the server supports them
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -398,9 +391,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
         end,
     })
 
--- nvim-cmp
-local cmp_ok, cmp = pcall(require, "cmp")
-if cmp_ok then
+-- blink.cmp
+local blink_ok, blink = pcall(require, "blink.cmp")
+if blink_ok then
     local kind_icons = {
         Text          = "\u{f0d18}",
         Method        = "\u{f06b1}",
@@ -429,39 +422,31 @@ if cmp_ok then
         TypeParameter = "\u{f0cec}",
     }
 
-    cmp.setup({
-        snippet = {
-            expand = function(args)
-                require("luasnip").lsp_expand(args.body)
-            end,
+    blink.setup({
+        keymap = {
+            preset = "none",
+            ["<C-Space>"] = { "show", "show_documentation", "hide_documentation" },
+            ["<CR>"] = { "accept", "fallback" },
+            ["<Tab>"] = { "select_next", "fallback" },
+            ["<S-Tab>"] = { "select_prev", "fallback" },
+            ["<C-n>"] = { "select_next", "fallback" },
+            ["<C-p>"] = { "select_prev", "fallback" },
         },
-        mapping = cmp.mapping.preset.insert({
-            ["<C-Space>"] = cmp.mapping.complete(),
-            ["<CR>"] = cmp.mapping.confirm({ select = true }),
-            ["<Tab>"] = cmp.mapping.select_next_item(),
-            ["<S-Tab>"] = cmp.mapping.select_prev_item(),
-        }),
-        sources = cmp.config.sources({
-            { name = "nvim_lsp" },
-        }, {
-            { name = "buffer" },
-            { name = "path" },
-        }),
-        window = {
-            completion = {
-                border = "rounded",
-                winhighlight = "Normal:Pmenu,FloatBorder:Pmenu,CursorLine:PmenuSel,Search:None",
-            },
+        appearance = {
+            kind_icons = kind_icons,
+        },
+        completion = {
+            list = { selection = { preselect = true, auto_insert = false } },
+            menu = { border = "rounded" },
             documentation = {
-                border = "rounded",
+                auto_show = true,
+                window = { border = "rounded" },
             },
         },
-        formatting = {
-            format = function(entry, vim_item)
-                vim_item.kind = (kind_icons[vim_item.kind] or "") .. " " .. vim_item.kind
-                return vim_item
-            end,
+        sources = {
+            default = { "lsp", "path", "buffer" },
         },
+        cmdline = { enabled = false },
     })
 end
 
@@ -538,108 +523,6 @@ if gs_ok then
             map("n", "<leader>hb", gs.blame_line,   "Blame line")
         end,
     })
-end
-
--- uv.nvim
-local uv_ok, uv = pcall(require, "uv")
-if uv_ok then
-    uv.setup({
-      -- Auto-activate virtual environments when found
-      auto_activate_venv = true,
-      notify_activate_venv = true,
-
-      -- Integration with a UI picker (remove if you don't use snacks/telescope)
-      picker_integration = true,
-
-      -- Keymaps (uses <leader>x prefix by default)
-      keymaps = {
-        prefix = "<leader>x",
-        commands = true,
-        run_file = true,
-        run_selection = true,
-        run_function = true,
-        venv = true,
-        init = true,
-        add = true,
-        remove = true,
-        sync = true,
-      },
-
-      execution = {
-        run_command = "uv run python",
-        notify_output = true,
-        notification_timeout = 10000,
-      },
-    })
-end
-
--- iron.nvim (Interactive Repls Over Neovim)
--- uv-aware: python REPL prefers `uv run --project <root> python`
--- so it always uses the current project's uv environment.
-local iron_ok, iron = pcall(require, "iron.core")
-if iron_ok then
-    local view = require("iron.view")
-    local common = require("iron.fts.common")
-
-    local function uv_project_root(bufnr)
-        bufnr = bufnr or vim.api.nvim_get_current_buf()
-        local fname = vim.api.nvim_buf_get_name(bufnr)
-        local start = fname ~= "" and vim.fs.dirname(fname) or vim.fn.getcwd()
-        return vim.fs.root(start, { "pyproject.toml", "uv.lock", ".venv" })
-    end
-
-    local function python_command(meta)
-        local root = meta and meta.current_bufnr
-            and uv_project_root(meta.current_bufnr)
-            or uv_project_root()
-        if root then
-            return { "uv", "run", "--project", root, "python" }
-        end
-        return { "python3" }
-    end
-
-    iron.setup({
-        config = {
-            scratch_repl = true,
-            repl_definition = {
-                sh = { command = { "bash" } },
-                python = {
-                    command = python_command,
-                    format = common.bracketed_paste_python,
-                    block_dividers = { "# %%", "#%%" },
-                    env = { PYTHON_BASIC_REPL = "1" }, -- needed for python3.13+
-                },
-                javascript = { command = { "node" } },
-                typescript = { command = { "node" } },
-            },
-            repl_filetype = function(_, ft) return ft end,
-            repl_open_cmd = view.bottom(40),
-        },
-        keymaps = {
-            toggle_repl = "<leader>rr",
-            restart_repl = "<leader>rR",
-            send_motion = "<leader>sc",
-            visual_send = "<leader>sc",
-            send_file = "<leader>sf",
-            send_line = "<leader>sl",
-            send_paragraph = "<leader>sp",
-            send_until_cursor = "<leader>su",
-            send_mark = "<leader>sm",
-            send_code_block = "<leader>sb",
-            send_code_block_and_move = "<leader>sn",
-            mark_motion = "<leader>mc",
-            mark_visual = "<leader>mc",
-            remove_mark = "<leader>md",
-            cr = "<leader>s<cr>",
-            interrupt = "<leader>s<space>",
-            exit = "<leader>sq",
-            clear = "<leader>cl",
-        },
-        highlight = { italic = true },
-        ignore_blank_lines = true,
-    })
-    map("n", "<leader>rf", "<cmd>IronFocus<cr>", "Iron focus REPL")
-    map("n", "<leader>rh", "<cmd>IronHide<cr>", "Iron hide REPL")
 end
 
 -- lualine
@@ -733,7 +616,7 @@ end, "Hover docs")
 map("n", "<leader>ls", vim.lsp.buf.signature_help, "Signature help")
 map("n", "<leader>lf", function() if conform then conform.format({ lsp_fallback = true }) end end, "Format buffer")
 
--- Ctrl-Space triggers nvim-cmp (configured above)
+-- Ctrl-Space triggers blink.cmp (configured above)
 
 -- Diagnostics
 map("n", "[d",        function() vim.diagnostic.jump({ count = -1 }) end, "Prev diagnostic")
