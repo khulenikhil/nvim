@@ -155,7 +155,10 @@ vim.lsp.config("lua_ls", {
     settings     = {
         Lua = {
             runtime   = { version = "LuaJIT" },
-            workspace = { checkThirdParty = false },
+            workspace = {
+                checkThirdParty = false,
+                library       = { vim.env.VIMRUNTIME .. "/lua" },
+            },
             telemetry = { enable = false },
         },
     },
