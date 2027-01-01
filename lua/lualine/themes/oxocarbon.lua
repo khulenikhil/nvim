@@ -5,11 +5,11 @@ local p = {
     panel = "#1c1c1c",
     fg = "#e8e8e8",
     fg_dim = "#b8b8b8",
-    accent = "#639fdc",
-    green = "#5da866",
-    yellow = "#d0af5e",
-    orange = "#cc7f52",
-    purple = "#b49ad6",
+    accent = "#6db3f2",
+    green = "#69c46f",
+    yellow = "#e0be6a",
+    orange = "#e08a5a",
+    purple = "#c4a7e7",
 }
 return {
     normal = {

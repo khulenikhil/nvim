@@ -2,36 +2,35 @@
 -- (carbonfox-derived, purer black). Background/UI stay neutral black by
 -- design; syntax carries stronger color + style differentiation
 -- (italic keywords/types, bold functions/constants, dim operators).
--- Colors are tuned slightly darker/desaturated for non-retina displays
--- (less bloom at low DPI; bold/italic carry the differentiation), while
--- comments/operators are lifted a touch so thin strokes stay legible.
+-- Text colors are brightened for non-retina displays (thin strokes need
+-- the luminance at low DPI); bold/italic carry differentiation too.
 local p = {
     bg = "#101010",
     bg0 = "#0c0c0c",
     panel = "#1c1c1c",
     current = "#262626",
-    fg = "#dcdcdc",
-    fg_dim = "#a3a3a3",
-    comment = "#959595",
+    fg = "#ededed",
+    fg_dim = "#bcbcbc",
+    comment = "#a0a0a0",
     border = "#2e2e2e",
     sel = "#383838",
-    accent = "#639fdc",
-    keyword = "#b49ad6",
-    string = "#5da866",
-    number = "#d9a84f",
-    constant = "#e095b5",
-    variable = "#dcdcdc",
-    property = "#6fb9cf",
-    type = "#45b39c",
-    operator = "#949494",
-    red = "#d94f83",
-    orange = "#cc7f52",
-    yellow = "#d0af5e",
-    green = "#5da866",
-    purple = "#b49ad6",
-    cyan = "#45b39c",
-    blue = "#639fdc",
-    pink = "#e095b5",
+    accent = "#6db3f2",
+    keyword = "#c4a7e7",
+    string = "#69c46f",
+    number = "#e8b45a",
+    constant = "#f0a8c8",
+    variable = "#ededed",
+    property = "#7dd3e8",
+    type = "#4ec9b0",
+    operator = "#9d9d9d",
+    red = "#ee5396",
+    orange = "#e08a5a",
+    yellow = "#e0be6a",
+    green = "#69c46f",
+    purple = "#c4a7e7",
+    cyan = "#4ec9b0",
+    blue = "#6db3f2",
+    pink = "#f0a8c8",
 }
 
 vim.cmd("hi clear")
