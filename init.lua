@@ -24,11 +24,14 @@ vim.pack.add({
     { src = "https://github.com/folke/snacks.nvim" },
     { src = "https://github.com/mason-org/mason.nvim" },
     { src = "https://github.com/EdenEast/nightfox.nvim.git" },
+    { src = "https://github.com/rebelot/kanagawa.nvim" },
     { src = "https://github.com/Vigemus/iron.nvim" },
     { src = "https://github.com/ajbucci/ipynb.nvim" },
 })
 
--- Colorscheme 
+-- Colorscheme: hand-ported Ayu in colors/ayu*.lua +
+-- lua/ayu/{init,palette}.lua (no ayu plugin). "ayu" follows
+-- 'background'; ayu-dark / ayu-mirage / ayu-light pin a variant.
 vim.cmd.colorscheme("carbonfox")
 
 -- snacks.nvim
@@ -453,11 +456,13 @@ vim.api.nvim_create_autocmd("LspAttach", {
             )
         end
 
-        -- Navic breadcrumbs
+        -- Navic breadcrumbs (highlight=true so NavicIcons*/NavicText
+        -- colors from the colorscheme are actually used in the winbar)
         local ok, navic = pcall(require, "nvim-navic")
         if ok
             and client:supports_method("textDocument/documentSymbol")
             then
+                navic.setup({ highlight = true })
                 navic.attach(client, ev.buf)
             end
         end,
